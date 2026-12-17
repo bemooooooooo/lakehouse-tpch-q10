@@ -1,0 +1,6 @@
+duckdb==2.0.0
+duckdb-extension-tpch==2.0.0
+deltalake==1.7.0
+pyarrow==26.0.1
+
+numpy==2.2.6

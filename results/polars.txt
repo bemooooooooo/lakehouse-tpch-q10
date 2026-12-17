@@ -1,0 +1,17 @@
+lineitem 6001215
+orders 1500000
+customer 150000
+nation 25
+shape: (5, 4)
+┌─────────┬────────────────────┬────────────────┬────────────┐
+│ custkey ┆ name               ┆ nation         ┆ units      │
+│ ---     ┆ ---                ┆ ---            ┆ ---        │
+│ i64     ┆ str                ┆ str            ┆ i64        │
+╞═════════╪════════════════════╪════════════════╪════════════╡
+│ 57040   ┆ Customer#000057040 ┆ JAPAN          ┆ 7342352455 │
+│ 143347  ┆ Customer#000143347 ┆ EGYPT          ┆ 7210026948 │
+│ 60838   ┆ Customer#000060838 ┆ BRAZIL         ┆ 6791273077 │
+│ 101998  ┆ Customer#000101998 ┆ UNITED KINGDOM ┆ 6370295667 │
+│ 125341  ┆ Customer#000125341 ┆ GERMANY        ┆ 6335080860 │
+└─────────┴────────────────────┴────────────────┴────────────┘
+Verified 20 customers, names, nations and revenues against Gold.
