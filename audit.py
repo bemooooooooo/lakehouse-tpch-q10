@@ -1,12 +1,16 @@
 import polars as pl
-from deltalake import DeltaTable
+from client import sql
 
 def read(name):
-    files = DeltaTable("lake/" + name).file_uris()
-    return pl.scan_parquet(files)
+    layer, table = name.split(".")
+    paths = [r[0] for r in sql(f'SELECT file_path FROM {layer}."{table}$files"')]
+    return pl.scan_parquet(paths,storage_options={
+        "aws_access_key_id":"labadmin","aws_secret_access_key":"localexample",
+        "aws_region":"us-east-1","aws_endpoint_url":"http://minio:9000",
+        "aws_allow_http":"true"})
 
 def bronze(table):
-    frame = read("bronze/ZSTD/" + table)
+    frame = read("bronze." + table)
     print(table, frame.select(pl.len()).collect().item())
     return frame
 
@@ -23,7 +27,7 @@ top = (l.join(o, on="orderkey").join(c, on="custkey").join(n, on="nationkey")
        .group_by("custkey","name","nation")
        .agg((scaled("extendedprice")*(100-scaled("discount"))).sum().alias("units"))
        .sort(["units","custkey"], descending=[True,False]).head(20).collect())
-gold = read("gold").sort(["revenue","custkey"],descending=[True,False]).collect()
+gold = read("gold.top20").sort(["revenue","custkey"],descending=[True,False]).collect()
 from decimal import Decimal
 assert top.rows() == [(r["custkey"],r["name"],r["nation"],int(Decimal(r["revenue"])*10000))
                       for r in gold.iter_rows(named=True)]

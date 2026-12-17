@@ -1,0 +1,61 @@
+name: q10ice
+x-lk: &lk
+  image: quay.io/lakekeeper/catalog:v0.9.5
+  environment:
+    LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://postgres:lab_local@db:5432/postgres
+    LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://postgres:lab_local@db:5432/postgres
+    LAKEKEEPER__PG_ENCRYPTION_KEY: local-educational-only-123456789
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_PASSWORD: lab_local
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+  migrate:
+    <<: *lk
+    command: migrate
+    depends_on:
+      db: {condition: service_healthy}
+  lakekeeper:
+    <<: *lk
+    command: serve
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  minio:
+    image: bitnamilegacy/minio:2025.4.22
+
+    environment:
+      MINIO_DEFAULT_BUCKETS: q10data
+      MINIO_ROOT_USER: labadmin
+      MINIO_ROOT_PASSWORD: localexample
+    volumes: [objects:/bitnami/minio/data]
+  trino:
+    image: trinodb/trino:475
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=4"
+    volumes:
+      - ./ice.properties:/etc/trino/catalog/ice.properties:ro
+      - ./tpch.properties:/etc/trino/catalog/tpch.properties:ro
+  client:
+    image: python:3.11-slim
+    profiles: [jobs]
+    working_dir: /lab
+    volumes:
+      - ./:/lab:ro
+      - ./evidence:/lab/evidence
+  audit:
+    profiles: [jobs]
+    image: q10ice-audit
+    build: .
+    working_dir: /lab
+    volumes:
+      - ./audit.py:/lab/audit.py:ro
+      - ./client.py:/lab/client.py:ro
+    command: python audit.py
+volumes:
+  pg:
+  objects:

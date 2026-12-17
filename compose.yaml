@@ -1,9 +1,0 @@
-name: q10-chashko
-services:
-  audit:
-    build: .
-    network_mode: none
-    volumes:
-      - ./lake:/lab/lake:ro
-      - ./verify.py:/lab/verify.py:ro
-      - ./results:/lab/results:ro
